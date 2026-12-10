@@ -219,7 +219,7 @@ processStats getMostCPUConsumingProcess() {
     return process;
 }
 
-string escapeCSV(const string& name) {
+string edging(const string& name) {
     string result = "\"";
 
     for (char c : name) {
@@ -274,15 +274,25 @@ void writeToCSV(
     csvFile << memory.used << ",";
     csvFile << memory.usage << ",";
     csvFile << topCPU.pid << ",";
-    csvFile << escapeCSV(topCPU.name) << ",";
+    csvFile << edging(topCPU.name) << ",";
     csvFile << topCPU.cpuUsage << ",";
     csvFile << topMemory.pid << ",";
-    csvFile << escapeCSV(topMemory.name) << ",";
+    csvFile << edging(topMemory.name) << ",";
     csvFile << topMemory.memory << "\n";
 }
 
 
-int main() {
+int main(int argc, char* argv[]) {
+    int interval = 1;
+    if (argc == 3) {
+        string option = argv[1];
+        if (option == "--interval") interval = stoi(argv[2]);
+        if (interval<=0) {
+            cerr << "Interval must be positive\n";
+            return -1;
+        }
+    }
+
     while (true) {
         cpuStats first = getStats();
         this_thread::sleep_for(chrono::milliseconds(100));
@@ -301,34 +311,12 @@ int main() {
         
         loadAvg load = getLoadAvg();
         memStats memStat = getMemoryStats();
-        
-        // CPU usage
-        cout << "CPU usage: " << cpuUsage << "%\n";
-        
-        // Load Averages
-        cout << "One-minute avg load: " << load.oneMin;
-        cout << " Five-minute avg load: " << load.fiveMin;
-        cout << " Fifteen-minute avg load: " << load.fifteenMin << '\n';
-        
-        // Memory Statistics
-        cout << "Total RAM: " << memStat.total << " KB\n";
-        cout << "Available RAM: " << memStat.available << " KB\n";
-        cout << "Used RAM: " << memStat.used << " KB\n";
-        cout << "RAM usage: " << memStat.usage << "%\n";
-
-        // Most memory consuming process
         processStats mostMemoryProcess = getMostMemoryConsumingProcess();
-        cout << "Most memory consuming process: " << mostMemoryProcess.name << '\n';
-        cout << "PID of the process: " << mostMemoryProcess.pid << '\n';
-        cout << "Memory consumed by the Process: " << mostMemoryProcess.memory << " KB\n";
-
-        // Most CPU consuming process
         processStats mostCPUConsumingProcess = getMostCPUConsumingProcess();
-        cout << "Most CPU consuming process: " << mostCPUConsumingProcess.name << '\n';
-        cout << "PID of the process: " << mostCPUConsumingProcess.pid << '\n';
-        cout << "CPU\% usage of the process: " << mostCPUConsumingProcess.cpuUsage << '\n';
+
 
         writeToCSV(cpuUsage, load, memStat, mostCPUConsumingProcess, mostMemoryProcess);
+        this_thread::sleep_for(chrono::seconds(interval));
     }
     
     return 0;
