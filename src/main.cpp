@@ -8,6 +8,7 @@
 #include <cctype>
 #include <algorithm>
 #include <unordered_map>
+#include <iomanip>
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -218,6 +219,68 @@ processStats getMostCPUConsumingProcess() {
     return process;
 }
 
+string escapeCSV(const string& name) {
+    string result = "\"";
+
+    for (char c : name) {
+        if (c == '"') {
+            result += "\"\"";
+        } else {
+            result += c;
+        }
+    }
+
+    result += "\"";
+    return result;
+}
+
+void writeToCSV(
+    double cpuUsage,
+    const loadAvg& load,
+    const memStats& memory,
+    const processStats& topCPU,
+    const processStats& topMemory
+) {
+    fs::create_directories("../data");
+
+    bool writeHeader = !fs::exists("../data/system_stats.csv") || fs::file_size("../data/system_stats.csv") == 0;
+
+    ofstream csvFile("../data/system_stats.csv", ios::app);
+
+    if (!csvFile.is_open()) {
+        throw runtime_error("could not open the CSV file :(\n");
+    }
+    
+    if (writeHeader) {
+        csvFile << "timestamp,cpu_usage,load_1m,load_5m,load_15m,total_ram_kb,available_ram_kb,used_ram_kb,ram_usage,top_cpu_pid,top_cpu_name,top_cpu_usage,top_mem_pid,top_mem_name,top_mem_usage_kb\n";
+    }
+
+    auto now = chrono::system_clock::now();
+    
+    auto milliseconds = chrono::duration_cast<chrono::milliseconds>(now.time_since_epoch()).count() % 1000;
+
+    auto time = chrono::system_clock::to_time_t(now);
+    tm localTime = *localtime(&time);
+
+    csvFile << put_time(&localTime, "%Y-%m-%d %H:%M:%S");
+    csvFile << "." << setfill('0') << setw(3) << milliseconds << ",";
+    csvFile << fixed << setprecision(2);
+    csvFile << cpuUsage << ",";
+    csvFile << load.oneMin << ",";
+    csvFile << load.fiveMin << ",";
+    csvFile << load.fifteenMin << ",";
+    csvFile << memory.total << ",";
+    csvFile << memory.available << ",";
+    csvFile << memory.used << ",";
+    csvFile << memory.usage << ",";
+    csvFile << topCPU.pid << ",";
+    csvFile << escapeCSV(topCPU.name) << ",";
+    csvFile << topCPU.cpuUsage << ",";
+    csvFile << topMemory.pid << ",";
+    csvFile << escapeCSV(topMemory.name) << ",";
+    csvFile << topMemory.memory << "\n";
+}
+
 
 int main() {
     while (true) {
@@ -265,6 +328,7 @@ int main() {
         cout << "PID of the process: " << mostCPUConsumingProcess.pid << '\n';
         cout << "CPU\% usage of the process: " << mostCPUConsumingProcess.cpuUsage << '\n';
 
+        writeToCSV(cpuUsage, load, memStat, mostCPUConsumingProcess, mostMemoryProcess);
     }
     
     return 0;
