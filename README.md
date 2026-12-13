@@ -1,5 +1,10 @@
 # Linux System Stats
 
+![License](https://img.shields.io/badge/License-MIT-green)
+![Language](https://img.shields.io/badge/C%2B%2B-20-blue)
+![Platform](https://img.shields.io/badge/Platform-Linux-orange)
+[![Fedora COPR](https://img.shields.io/badge/Fedora-COPR-294172)](https://copr.fedorainfracloud.org/coprs/5ekhar/linux-system-stats/)
+
 A lightweight Linux system monitoring and logging tool written in C++ that collects CPU, memory, process, and GPU statistics and stores them in CSV files for further analysis.
 
 The project uses native Linux interfaces such as `/proc` and `/sys` to retrieve system statistics with minimal external dependencies.
@@ -32,8 +37,9 @@ The project uses native Linux interfaces such as `/proc` and `/sys` to retrieve 
 - Separate CSV files for system and GPU statistics
 - Timestamps with millisecond precision
 - Automatic CSV header generation
-- Automatic creation of the data directory
+- Automatic creation of the output directory
 - Configurable sampling interval
+- Configurable monitoring duration
 - Persistent logging across executions
 
 ## GPU Compatibility
@@ -47,28 +53,80 @@ NVIDIA monitoring has been tested on an NVIDIA GeForce RTX 4050 Laptop GPU. AMD 
 
 Unavailable GPU measurements are intended to be represented by `-1`.
 
-## Requirements
+## Installation
+
+### Method 1: Fedora (COPR)
+
+`linux-system-stats` is available through Fedora COPR.
+
+Enable the repository and install the package:
+
+```bash
+sudo dnf copr enable 5ekhar/linux-system-stats
+sudo dnf install linux-system-stats
+```
+
+[View COPR Repository](https://copr.fedorainfracloud.org/coprs/5ekhar/linux-system-stats/)
+
+#### Update
+
+```bash
+sudo dnf upgrade linux-system-stats
+```
+
+#### Uninstall
+
+```bash
+sudo dnf remove linux-system-stats
+```
+
+### Method 2: Build from Source
+
+#### Requirements
 
 - Linux operating system
-- GCC with C++20 or newer support
-- NVIDIA drivers and `nvidia-smi` for NVIDIA GPU monitoring
-- `amdgpu` kernel driver for AMD GPU monitoring
+- GCC with C++20 support
+- GNU Make
+- Git
+- GNU Coreutils
 
 No third-party C++ libraries are required.
 
-## Installation
+For optional GPU monitoring:
 
-Clone the repository:
+- NVIDIA drivers and `nvidia-smi` for NVIDIA GPUs
+- `amdgpu` kernel driver for AMD GPUs
+
+#### Clone the Repository
 
 ```bash
 git clone https://github.com/chandra-samal/linux-system-stats.git
-cd linux-system-stats/src
+cd linux-system-stats
 ```
 
-Compile the program:
+#### Compile and Install
 
 ```bash
-g++ -std=c++20 -O2 main.cpp -o main.out
+make
+sudo make install
+```
+
+The executable and manual page will be installed automatically.
+
+The default executable installation path is `/usr/local/bin/lsstats`.
+
+Alternatively, run the program without installing it:
+
+```bash
+./lsstats
+```
+
+#### Uninstall
+
+From the cloned repository directory, run:
+
+```bash
+sudo make uninstall
 ```
 
 ## Usage
@@ -76,7 +134,7 @@ g++ -std=c++20 -O2 main.cpp -o main.out
 ### Default System Monitoring
 
 ```bash
-./main.out
+lsstats
 ```
 
 Monitors CPU, RAM, load averages, and processes with the default interval of one second.
@@ -84,7 +142,7 @@ Monitors CPU, RAM, load averages, and processes with the default interval of one
 ### Enable GPU Monitoring
 
 ```bash
-./main.out --gpu
+lsstats --gpu
 ```
 
 Enables GPU monitoring alongside system monitoring.
@@ -92,45 +150,60 @@ Enables GPU monitoring alongside system monitoring.
 ### Set a Custom Sampling Interval
 
 ```bash
-./main.out --interval 5
+lsstats --interval 5
 ```
 
 Sets the sleep interval between sampling cycles to five seconds.
 
-### Combine GPU Monitoring and Custom Interval
+### Set a Monitoring Duration
 
 ```bash
-./main.out --gpu --interval 5
+lsstats --timer 60
 ```
+
+Monitors the system for approximately 60 seconds before terminating automatically.
+
+### Combine Multiple Options
+
+```bash
+lsstats --gpu --interval 2 --timer 60
+```
+
+Enables GPU monitoring with a two-second sampling interval and a monitoring duration of 60 seconds.
 
 Command-line arguments can be provided in any order.
 
-### Command-Line Arguments
+### Command-Line Options
 
 | Argument | Description | Default |
 |---|---|---|
 | `--gpu` | Enables GPU monitoring | Disabled |
 | `--interval <seconds>` | Sets the sleep interval between sampling cycles | 1 second |
+| `--timer <seconds>` | Sets the monitoring duration | Unlimited |
 
-The interval must be a positive integer. The actual time between samples also includes the time required to collect and write statistics.
+The interval and duration should be positive integers. The actual time between samples also includes the time required to collect and write statistics.
 
-Press `Ctrl+C` to stop monitoring.
+Press `Ctrl+C` to stop monitoring manually.
+
+### Documentation
+
+Access the manual page using:
+
+```bash
+man lsstats
+```
 
 ## Output
 
-All collected statistics are stored in the `data/` directory, which is automatically created if it does not exist.
+All collected statistics are stored in the `~/linux-system-stats/` directory, which is automatically created if it does not exist.
 
 ```text
-linux-system-stats/
-├── src/
-│   ├── main.cpp
-│   └── gpu.hpp
-├── data/
-│   ├── system_stats.csv
-│   └── gpu_stats.csv
-├── .gitignore
-└── README.md
+~/linux-system-stats/
+├── system_stats.csv
+└── gpu_stats.csv
 ```
+
+The GPU statistics file is generated or updated only when GPU monitoring is enabled.
 
 ### System Statistics — system_stats.csv
 
@@ -153,8 +226,6 @@ linux-system-stats/
 | top_mem_usage_kb | Memory consumed by the process |
 
 ### GPU Statistics — gpu_stats.csv
-
-Generated or updated only when GPU monitoring is enabled using the `--gpu` flag.
 
 | Column | Description |
 |---|---|
@@ -193,7 +264,28 @@ When GPU monitoring is enabled, the program detects available GPUs at startup. G
 
 Collected statistics are appended to their respective CSV files without overwriting previous measurements.
 
+## Project Structure
+
+```text
+linux-system-stats/
+├── src/
+│   ├── main.cpp
+│   ├── general.hpp
+│   └── gpu.hpp
+├── man/
+│   └── lsstats.1
+├── .gitignore
+├── LICENSE
+├── Makefile
+└── README.md
+```
 
 ## Contributing
 
 Contributions, bug reports, and suggestions are welcome. Hardware compatibility reports are particularly appreciated.
+
+Report issues through the [GitHub Issues](https://github.com/chandra-samal/linux-system-stats/issues) page.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
