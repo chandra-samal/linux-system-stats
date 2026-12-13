@@ -1,6 +1,7 @@
 CXX = g++
 CXXFLAGS ?= -O2
 PREFIX ?= /usr/local
+MANDIR ?= $(PREFIX)/share/man
 
 TARGET = lsstats
 SRC = src/main.cpp
@@ -13,9 +14,11 @@ $(TARGET): $(SRC) $(HEADERS)
 
 install: $(TARGET)
 	install -Dm755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+	install -Dm644 man/lsstats.1 $(DESTDIR)$(MANDIR)/man1/lsstats.1
 
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/$(TARGET)
+	rm -f $(DESTDIR)$(MANDIR)/man1/lsstats.1
 
 clean:
 	rm -f $(TARGET)

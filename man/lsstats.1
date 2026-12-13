@@ -1,0 +1,89 @@
+.TH LSSTATS 1 "December 2026" "lsstats 1.0.0" "User Commands"
+
+.SH NAME
+lsstats \- lightweight Linux system monitoring and logging tool
+
+.SH SYNOPSIS
+.B lsstats
+.RI [ options ]
+
+.SH DESCRIPTION
+.B lsstats
+is a lightweight command-line utility for monitoring Linux system
+resources and recording statistics in CSV files.
+
+It monitors CPU usage, system load averages, memory usage,
+resource-consuming processes and optionally GPU statistics.
+
+By default, monitoring continues until interrupted by the user.
+
+.SH OPTIONS
+.TP
+.B \-\-gpu
+Enable GPU monitoring. NVIDIA GPUs are supported, while AMD GPU
+support is experimental.
+
+.TP
+.BI \-\-interval " seconds"
+Set the monitoring sleep interval in seconds.
+The default value is 1 second.
+Statistics collection adds to the actual sampling interval.
+
+.TP
+.BI \-\-timer " seconds"
+Set the monitoring duration in seconds.
+By default, monitoring runs indefinitely.
+An ongoing statistics collection operation may finish after
+the specified duration.
+
+.SH FILES
+.TP
+.I ~/linux-system-stats/system_stats.csv
+Contains CPU, memory, load average and process statistics.
+
+.TP
+.I ~/linux-system-stats/gpu_stats.csv
+Contains GPU statistics when GPU monitoring is enabled.
+
+.SH EXAMPLES
+.TP
+.B lsstats
+Start continuous system monitoring.
+
+.TP
+.B lsstats \-\-gpu
+Start monitoring with GPU statistics enabled.
+
+.TP
+.B lsstats \-\-interval 5
+Monitor system resources with a five-second sleep interval.
+
+.TP
+.B lsstats \-\-timer 60
+Monitor system resources for approximately 60 seconds.
+
+.TP
+.B lsstats \-\-gpu \-\-interval 2 \-\-timer 60
+Monitor system and GPU resources for approximately 60 seconds
+with a two-second sleep interval.
+
+.SH NOTES
+Press Ctrl+C to stop continuous monitoring.
+
+NVIDIA GPU monitoring requires nvidia-smi.
+
+.SH AUTHOR
+Chandra Sekhar Samal
+
+.SH BUGS
+Report bugs at:
+.UR https://github.com/chandra-samal/linux-system-stats/issues
+.UE
+
+.SH LICENSE
+MIT License.
+
+.SH SEE ALSO
+.BR top (1),
+.BR free (1),
+.BR uptime (1)
