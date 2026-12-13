@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <iomanip>
+#include "gpu.hpp"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -241,11 +242,13 @@ void writeToCSV(
     const processStats& topCPU,
     const processStats& topMemory
 ) {
-    fs::create_directories("../data");
+    fs::path dataPath = getDataPath();
+    fs::create_directories(dataPath);
+    fs::path csvPath = dataPath / "system_stats.csv";
 
-    bool writeHeader = !fs::exists("../data/system_stats.csv") || fs::file_size("../data/system_stats.csv") == 0;
-
-    ofstream csvFile("../data/system_stats.csv", ios::app);
+    bool writeHeader = !fs::exists(csvPath) || fs::file_size(csvPath) == 0;
+    
+    ofstream csvFile(csvPath, ios::app);
 
     if (!csvFile.is_open()) {
         throw runtime_error("could not open the CSV file :(\n");

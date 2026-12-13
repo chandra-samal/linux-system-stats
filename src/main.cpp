@@ -1,5 +1,4 @@
 #include "general.hpp"
-#include "gpu.hpp"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -8,6 +7,8 @@ using ll = long long;
 int main(int argc, char* argv[]) {
     int interval = 1;
     bool gpuEnabled = false;
+    bool timer = false;
+    int time = -1;
 
     for (int i = 1; i < argc; i++) {
         string option = argv[i];
@@ -28,6 +29,20 @@ int main(int argc, char* argv[]) {
         else if (option == "--gpu") {
             gpuEnabled = true;
         }
+        else if (option == "--timer") {
+            if (i + 1 >= argc) {
+                cerr << "Timer value is missing\n";
+                return -1;
+            }
+
+            time = stoi(argv[++i]);
+
+            if (time <= 0) {
+                cerr << "Timer must be positive\n";
+                return -1;
+            }
+            timer = true;
+        }
         else {
             cerr << "Unknown option: " << option << '\n';
             return -1;
@@ -35,6 +50,7 @@ int main(int argc, char* argv[]) {
     }
 
     vector<card> cards;
+    int curr = 0;
 
     if (gpuEnabled) {
         cards = detectGPUs();
@@ -44,7 +60,9 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    while (true) {
+    auto start = chrono::steady_clock::now();
+
+    while (!timer || chrono::steady_clock::now() - start < chrono::seconds(time))  {
         cpuStats first = getStats();
         this_thread::sleep_for(chrono::milliseconds(100));
         cpuStats second = getStats();
@@ -69,7 +87,14 @@ int main(int argc, char* argv[]) {
 
         if (gpuEnabled) gpuCSV(cards);
 
-        this_thread::sleep_for(chrono::seconds(interval));
+        if (timer) {
+            auto deadline = start + chrono::seconds(time);
+
+            this_thread::sleep_until(min(chrono::steady_clock::now() + chrono::seconds(interval),deadline));
+        }
+        else {
+            this_thread::sleep_for(chrono::seconds(interval));
+        }
     }
     
     return 0;

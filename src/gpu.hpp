@@ -10,6 +10,15 @@ using namespace std;
 using ll = long long;
 namespace fs = std::filesystem;
 
+
+fs::path getDataPath() {
+    const char* home = getenv("HOME");
+
+    if (!home || !*home) throw runtime_error("Could not determine home directory");
+
+    return fs::path(home) / "linux-system-stats";
+}
+
 struct gpuStats {
     double usage = -1;
     double temperature = -1;
@@ -140,12 +149,13 @@ vector<card> detectGPUs(){
 }
 
 void gpuCSV(vector<card>& cards) {
+    fs::path dataPath = getDataPath();
+    fs::create_directories(dataPath);
+    fs::path csvPath = dataPath / "gpu_stats.csv";
 
-    fs::create_directories("../data");
-
-    bool writeHeader = !fs::exists("../data/gpu_stats.csv") || fs::file_size("../data/gpu_stats.csv") == 0;
-
-    ofstream csvFile("../data/gpu_stats.csv", ios::app);
+    bool writeHeader = !fs::exists(csvPath) || fs::file_size(csvPath) == 0;
+    
+    ofstream csvFile(csvPath, ios::app);
 
     if (!csvFile.is_open()) {
         throw runtime_error("could not open the CSV file :(\n");
