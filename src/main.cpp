@@ -7,20 +7,43 @@ using ll = long long;
 
 int main(int argc, char* argv[]) {
     int interval = 1;
-    if (argc == 3) {
-        string option = argv[1];
-        if (option == "--interval") interval = stoi(argv[2]);
-        if (interval<=0) {
-            cerr << "Interval must be positive\n";
+    bool gpuEnabled = false;
+
+    for (int i = 1; i < argc; i++) {
+        string option = argv[i];
+
+        if (option == "--interval") {
+            if (i + 1 >= argc) {
+                cerr << "Interval value is missing\n";
+                return -1;
+            }
+
+            interval = stoi(argv[++i]);
+
+            if (interval <= 0) {
+                cerr << "Interval must be positive\n";
+                return -1;
+            }
+        }
+        else if (option == "--gpu") {
+            gpuEnabled = true;
+        }
+        else {
+            cerr << "Unknown option: " << option << '\n';
             return -1;
         }
     }
-    
-    vector<card> cards = detectGPUs();
-    for(const auto& c: cards) {
-        cout << c.name << " " << c.vendor << " " << c.path << '\n';
+
+    vector<card> cards;
+
+    if (gpuEnabled) {
+        cards = detectGPUs();
+
+        for (const auto& c : cards) {
+            cout << c.name << " " << c.vendor << " " << c.path << '\n';
+        }
     }
-    
+
     while (true) {
         cpuStats first = getStats();
         this_thread::sleep_for(chrono::milliseconds(100));
@@ -31,22 +54,22 @@ int main(int argc, char* argv[]) {
 
         ll total1 = totalCPUtime(first);
         ll total2 = totalCPUtime(second);
-        
+
         ll totalDelta = total2 - total1;
         ll idleDelta = idle2 - idle1;
 
         double cpuUsage = 100.0*(totalDelta-idleDelta)/totalDelta;
-        
+
         loadAvg load = getLoadAvg();
         memStats memStat = getMemoryStats();
         processStats mostMemoryProcess = getMostMemoryConsumingProcess();
         processStats mostCPUConsumingProcess = getMostCPUConsumingProcess();
 
-
         writeToCSV(cpuUsage, load, memStat, mostCPUConsumingProcess, mostMemoryProcess);
+
+        if (gpuEnabled) gpuCSV(cards);
+
         this_thread::sleep_for(chrono::seconds(interval));
-
-
     }
     
     return 0;

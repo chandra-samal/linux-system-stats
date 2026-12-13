@@ -86,6 +86,13 @@ gpuStats amdStats(const card& gpu) {
     return stats;
 }
 
+gpuStats getGPUStats(const card& gpu) {
+    if (gpu.vendor == "NVIDIA") return nvidiaStats(gpu);
+    if (gpu.vendor == "AMD") return amdStats(gpu);
+    
+    return {};
+}
+
 vector<card> detectGPUs(){
     vector<card> cards;
     for(auto const& current: fs::directory_iterator("/sys/class/drm")){
@@ -132,3 +139,45 @@ vector<card> detectGPUs(){
     return cards;
 }
 
+void gpuCSV(vector<card>& cards) {
+
+    fs::create_directories("../data");
+
+    bool writeHeader = !fs::exists("../data/gpu_stats.csv") || fs::file_size("../data/gpu_stats.csv") == 0;
+
+    ofstream csvFile("../data/gpu_stats.csv", ios::app);
+
+    if (!csvFile.is_open()) {
+        throw runtime_error("could not open the CSV file :(\n");
+    }
+    
+    if (writeHeader) {
+        csvFile << "timestamp,gpu_name,vendor,pci_address,gpu_usage_percent,temperature_c,total_vram_bytes,used_vram_bytes,power_w\n";
+    }
+
+    auto now = chrono::system_clock::now();
+    
+    auto milliseconds = chrono::duration_cast<chrono::milliseconds>(now.time_since_epoch()).count() % 1000;
+
+    auto time = chrono::system_clock::to_time_t(now);
+    tm localTime = *localtime(&time);
+
+    for(auto& gpu:cards) {
+        if (gpu.vendor != "NVIDIA" && gpu.vendor != "AMD") continue;
+        
+        csvFile << put_time(&localTime, "%Y-%m-%d %H:%M:%S");
+        csvFile << "." << setfill('0') << setw(3) << milliseconds << ",";
+        csvFile << fixed << setprecision(2);
+
+        gpuStats curr = getGPUStats(gpu);
+        string pci = fs::canonical(gpu.path).filename().string();
+        csvFile << gpu.name << ',';
+        csvFile << gpu.vendor << ',';
+        csvFile << pci << ',';
+        csvFile << curr.usage << ',';
+        csvFile << curr.temperature << ',';
+        csvFile << curr.totalMemory << ',';
+        csvFile << curr.usedMemory << ',';
+        csvFile << curr.power << '\n';
+    }
+}
